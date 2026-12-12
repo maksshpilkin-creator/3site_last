@@ -1,6 +1,6 @@
 import { servicePath, services } from '../data/services.mjs';
 import { bays, packages, products, questions, team, washStages } from '../data/studio.mjs';
-import { escapeHtml, rollingLabel } from './layout.mjs';
+import { developerCredit, escapeHtml, rollingLabel } from './layout.mjs';
 import { appointmentSection } from './booking.mjs';
 
 function introduction(title, summary, actions = '') {
@@ -117,7 +117,10 @@ function washHero() {
         <span class="wash-marker"></span>
       </div>
       <div class="shell wash-content">
-        <button class="motion-toggle" type="button" hidden>Enable animations</button>
+        <div class="wash-tools">
+          ${developerCredit()}
+          <button class="motion-toggle" type="button" hidden>Enable animations</button>
+        </div>
         <div class="wash-copy">
           <h1 id="wash-title">Detailing Car Studio</h1>
           <p class="wash-headline">${escapeHtml(washStages[0].title)}</p>

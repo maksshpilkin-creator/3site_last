@@ -314,6 +314,42 @@ function setupReveals(elements) {
   });
 }
 
+function setupDeveloperBadge(badge) {
+  const label = badge.querySelector('.badge-expanded');
+  const controls = document.querySelectorAll(
+    'main a, main button, main summary, main form, .wash-stages, .service-ticker, .mobile-menu nav, .site-footer'
+  );
+  let observer;
+
+  function watchCorner() {
+    observer?.disconnect();
+    const box = badge.getBoundingClientRect();
+    // Reserve the expanded width so hovering cannot cause a hide/show loop.
+    const right = box.right + label.scrollWidth - label.parentElement.clientWidth;
+    const margin = [
+      8 - box.top, right + 8 - document.documentElement.clientWidth,
+      box.bottom + 8 - document.documentElement.clientHeight, 8 - box.left,
+    ].map(value => Math.ceil(value) + 'px').join(' ');
+    const overlaps = new Set();
+    observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) overlaps.add(target);
+        else overlaps.delete(target);
+      }
+      badge.classList.toggle('is-visible', overlaps.size === 0);
+    }, { root: document, rootMargin: margin });
+    controls.forEach(control => observer.observe(control));
+  }
+
+  watchCorner();
+  window.addEventListener('resize', watchCorner);
+}
+
+const badge = document.querySelector('.developer-badge');
+if (badge) {
+  window.addEventListener('load', () => setTimeout(() => setupDeveloperBadge(badge), 1500), { once: true });
+}
+
 const wash = document.querySelector('.wash-track');
 const ticker = document.querySelector('.service-ticker');
 const stack = document.querySelector('.service-stack');
@@ -326,13 +362,4 @@ if (stack) setupStack(stack);
 if (document.body.classList.contains('page-home')) setupHomeReveals();
 setupReveals(document.querySelectorAll('[data-reveal], .page-home .section:not([data-reveal]) > h2:not(.word-reveal), .page-home #booking'));
 
-const intro = document.querySelector('.studio-intro:not([hidden])');
-if (intro) {
-  intro.classList.add('is-lit');
-  // Only the visible frame matters. The subsequent washes can load as we scroll.
-  Promise.allSettled([
-    document.fonts.ready,
-    wash.querySelector('.wash-picture img').decode(),
-    new Promise(resolve => setTimeout(resolve, 360)),
-  ]).then(() => intro.classList.add('is-ready'));
-}
+document.querySelector('.studio-intro:not([hidden])')?.classList.add('is-lit');

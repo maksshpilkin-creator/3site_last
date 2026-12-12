@@ -19,6 +19,37 @@ export function rollingLabel(label) {
   return `<span class="rolling-label"><span>${text}</span><span aria-hidden="true">${text}</span></span>`;
 }
 
+const telegramLink = 'href="https://t.me/devbymax" target="_blank" rel="noopener noreferrer"';
+const creditArrow = `<svg class="credit-arrow" aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+  <path d="M3 13 13 3M4 3h9v9"/>
+</svg>`;
+
+export function developerCredit() {
+  return `<a class="developer-credit" ${telegramLink}>
+    <svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20" fill="currentColor">
+      <path opacity=".5" d="M0 18 7 2h2L2 18z"/>
+      <path d="M4 18 11 2h4l2 9L26 2h5l-7 16h-5l3.7-8.5-7.5 7.3h-1.6l-1.5-7.3L8.4 18z"/>
+    </svg>
+    <span><span class="credit-label">Built by</span>@devbymax</span>
+    ${creditArrow}
+    <span class="visually-hidden"> on Telegram (opens in a new tab)</span>
+  </a>`;
+}
+
+function developerBadge() {
+  return `<a class="developer-credit developer-badge" ${telegramLink}
+    lang="ru" aria-label="Разработка сайта — @devbymax в Telegram (откроется в новой вкладке)">
+    <svg aria-hidden="true" width="21" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 5-5 5 5 5M15 2 9 18m9-13 5 5-5 5"/>
+    </svg>
+    <span class="badge-prefix" aria-hidden="true">
+      <span lang="en">by</span>
+      <span class="badge-expanded">Разработка сайта ·</span>
+    </span>
+    @devbymax ${creditArrow}
+  </a>`;
+}
+
 function studioIntro() {
   const lights = `<path class="running-light" pathLength="1" d="M152 124L89 118Q79 117 71 104L108 110"/>
         <path class="projector" d="M121 113L139 117"/>`;
@@ -47,8 +78,11 @@ function studioIntro() {
     if (!location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
       const intro = document.currentScript.previousElementSibling;
       intro.hidden = false;
-      setTimeout(() => intro.classList.add('is-ready'), 760);
-      setTimeout(() => intro.remove(), 1000);
+      function dismissIntro(event) {
+        if (event.target === intro) intro.remove();
+      }
+      intro.addEventListener('animationend', dismissIntro);
+      intro.addEventListener('animationcancel', dismissIntro);
     }
   </script>`;
 }
@@ -99,6 +133,10 @@ export function layout({ pathname, type = 'standard', title, description, conten
       <div>
         <a class="brand" href="/">${brand}</a>
         <p>Paint, cabin and exterior care.</p>
+        <a class="developer-credit" lang="ru" ${telegramLink}>
+          <span>Разработка сайта — <strong>@devbymax</strong></span> ${creditArrow}
+          <span class="visually-hidden"> в Telegram (откроется в новой вкладке)</span>
+        </a>
       </div>
       <nav aria-label="Footer navigation">
         <ul class="nav-links">${links}</ul>
@@ -106,6 +144,7 @@ export function layout({ pathname, type = 'standard', title, description, conten
       <a class="button button-small" href="/contact"${contactCurrent}>${rollingLabel('Appointments')}</a>
     </div>
   </footer>
+  ${developerBadge()}
 </body>
 </html>
 `;
