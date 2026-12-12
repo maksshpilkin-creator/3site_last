@@ -13,16 +13,26 @@ function introduction(title, summary, actions = '') {
   </header>`;
 }
 
+function wordHeading(id, title) {
+  const words = title.split(' ').map((word) => `<span>${escapeHtml(word)}</span>`).join(' ');
+  return `<h2 id="${id}" class="word-reveal">${words}</h2>`;
+}
+
 function cardSection(id, title, cards, columns, imageGroup = '') {
-  const items = cards.map(({ title, description }, index) => `<li class="card" data-reveal>
+  const slide = id === 'crew' || id === 'products';
+  const items = cards.map(({ title, description }, index) => {
+    const content = `
     ${imageGroup ? `<img class="card-image" src="/images/${imageGroup}-${index + 1}.webp" alt="" loading="lazy">` : ''}
     <div class="card-copy">
       <h3>${escapeHtml(title)}</h3>
       <p>${escapeHtml(description)}</p>
-    </div>
-  </li>`).join('\n');
+    </div>`;
+    return slide
+      ? `<li data-slide><div class="card">${content}</div></li>`
+      : `<li class="card" data-reveal>${content}</li>`;
+  }).join('\n');
   return `<section class="shell section" aria-labelledby="${id}">
-    <h2 id="${id}">${escapeHtml(title)}</h2>
+    ${slide ? wordHeading(id, title) : `<h2 id="${id}">${escapeHtml(title)}</h2>`}
     <ul class="grid ${columns}${imageGroup ? ` grid-${imageGroup}` : ''}">${items}</ul>
   </section>`;
 }
@@ -107,6 +117,7 @@ function washHero() {
         <span class="wash-marker"></span>
       </div>
       <div class="shell wash-content">
+        <button class="motion-toggle" type="button" hidden>Enable animations</button>
         <div class="wash-copy">
           <h1 id="wash-title">Detailing Car Studio</h1>
           <p class="wash-headline">${escapeHtml(washStages[0].title)}</p>
@@ -157,7 +168,7 @@ function serviceStack() {
     </div>
   </li>`).join('\n');
   return studioScene('menu', `<section class="shell section" aria-labelledby="service-menu">
-    <h2 id="service-menu">Service menu</h2>
+    ${wordHeading('service-menu', 'Service menu')}
     <ul class="grid service-stack">${cards}</ul>
   </section>`);
 }

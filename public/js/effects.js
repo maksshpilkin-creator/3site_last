@@ -1,6 +1,41 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const header = document.querySelector('.site-header');
+const motionToggle = document.querySelector('.motion-toggle');
+const motionKey = 'studio-motion';
+let motionEnabled = !reducedMotion.matches;
 let headerHeight = 0;
+
+try {
+  const saved = localStorage.getItem(motionKey);
+  if (saved === 'full' || saved === 'reduced') motionEnabled = saved === 'full';
+} catch {
+  // The switch also works with site storage disabled.
+}
+
+function applyMotion() {
+  document.documentElement.classList.toggle('full-motion', motionEnabled);
+  if (motionToggle) {
+    motionToggle.textContent = motionEnabled ? 'Reduce motion' : 'Enable animations';
+    motionToggle.hidden = false;
+  }
+  syncTicker?.();
+  if (!motionEnabled) {
+    for (const animation of document.getAnimations()) {
+      if (animation.id === 'section-reveal' || animation.id === 'wash-title') animation.cancel();
+    }
+  }
+}
+
+function setMotion(enabled) {
+  motionEnabled = enabled;
+  try {
+    if (enabled === !reducedMotion.matches) localStorage.removeItem(motionKey);
+    else localStorage.setItem(motionKey, enabled ? 'full' : 'reduced');
+  } catch {
+    // Keep the choice for this page when storage is unavailable.
+  }
+  applyMotion();
+}
 
 function updateHeaderHeight() {
   headerHeight = header.getBoundingClientRect().height;
@@ -23,7 +58,7 @@ function setupWash(track) {
   const hint = track.querySelector('.wash-scroll-hint');
   const stages = [...track.querySelectorAll('.wash-stages li')];
   const roomForWash = matchMedia('(min-height: 30rem)');
-  const ranges = [[.02, .44], [.45, .66], [.67, .97]];
+  const ranges = [[0, .36], [.38, .67], [.68, .97]];
   let pictures = [];
   let activeStage = 0;
   let markerStage = 0;
@@ -37,11 +72,12 @@ function setupWash(track) {
     headline.textContent = stages[stage].dataset.title;
     description.textContent = stages[stage].dataset.description;
     titleAnimation?.cancel();
-    if (animate) {
+    if (animate && motionEnabled) {
       titleAnimation = headline.animate([
         { opacity: .48, transform: 'translateY(.16em)' },
         { opacity: 1, transform: 'translateY(0)' },
       ], { duration: 330, easing: 'cubic-bezier(.22, .61, .36, 1)' });
+      titleAnimation.id = 'wash-title';
     }
     activeStage = stage;
   }
@@ -60,7 +96,8 @@ function setupWash(track) {
       precedingFrameReady &&= image.complete && image.naturalWidth > 0;
       const [start, end] = ranges[index];
       const fraction = precedingFrameReady ? clamp((progress - start) / (end - start)) : 0;
-      const wipe = fraction * fraction * (3 - 2 * fraction);
+      // Respond to the first wheel tick even on tall screens.
+      const wipe = index === 0 ? fraction : fraction * fraction * (3 - 2 * fraction);
       picture.style.setProperty('--wipe', `${wipe * 100}%`);
       stages[index + 1].style.setProperty('--stage-fill', wipe);
       if (wipe >= .5) stage = index + 1;
@@ -87,8 +124,8 @@ function setupWash(track) {
     }
   }
 
-  function syncMotion() {
-    if (reducedMotion.matches || !roomForWash.matches) {
+  function syncWashSize() {
+    if (!roomForWash.matches) {
       const wasAnimated = track.classList.contains('is-animated');
       const oldHeight = track.offsetHeight;
       const washScrollEnd = oldHeight - hero.offsetHeight;
@@ -130,13 +167,12 @@ function setupWash(track) {
     scheduleDraw();
   }
 
-  reducedMotion.addEventListener('change', syncMotion);
-  roomForWash.addEventListener('change', syncMotion);
+  roomForWash.addEventListener('change', syncWashSize);
   window.addEventListener('scroll', scheduleDraw, { passive: true });
   window.addEventListener('resize', scheduleDraw);
   window.addEventListener('pageshow', scheduleDraw);
   new ResizeObserver(scheduleDraw).observe(track);
-  syncMotion();
+  syncWashSize();
 }
 
 function setupTicker(ticker) {
@@ -145,8 +181,8 @@ function setupTicker(ticker) {
   let paused = false;
 
   function syncTicker() {
-    toggle.hidden = reducedMotion.matches;
-    ticker.classList.toggle('is-playing', !paused && !reducedMotion.matches);
+    toggle.hidden = !motionEnabled;
+    ticker.classList.toggle('is-playing', !paused && motionEnabled);
     toggle.textContent = paused ? 'Play' : 'Pause';
     toggle.setAttribute('aria-label', paused ? 'Play service ticker' : 'Pause service ticker');
   }
@@ -155,15 +191,32 @@ function setupTicker(ticker) {
     paused = !paused;
     syncTicker();
   });
-  reducedMotion.addEventListener('change', syncTicker);
   new ResizeObserver(() => {
     ticker.style.setProperty('--ticker-duration', `${strip.offsetWidth / 45}s`);
   }).observe(strip);
-  syncTicker();
+  return syncTicker;
 }
 
 function setupStack(stack) {
-  stack.classList.add('has-stack');
+  const scene = stack.closest('.studio-scene-menu');
+  const first = stack.firstElementChild;
+
+  function fitStack() {
+    // Equal grid rows let one measurement cover even the longest service name.
+    const top = parseFloat(getComputedStyle(first).top);
+    stack.classList.toggle('has-stack', top + first.offsetHeight + 8 <= innerHeight);
+  }
+
+  const size = new ResizeObserver(fitStack);
+  size.observe(first);
+  size.observe(header);
+  window.addEventListener('resize', fitStack);
+  fitStack();
+
+  new IntersectionObserver(([entry]) => {
+    scene.classList.toggle('in-view', entry.isIntersecting);
+  }).observe(scene);
+
   stack.addEventListener('focusin', ({ target }) => {
     if (!target.matches(':focus-visible')) return;
     const panel = target.closest('.service-panel');
@@ -188,6 +241,37 @@ function setupStack(stack) {
   });
 }
 
+function setupHomeReveals() {
+  const headings = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      headings.unobserve(target);
+      if (!motionEnabled) continue;
+      [...target.children].forEach((word, index) => {
+        word.animate([
+          { opacity: 0, filter: 'blur(10px)', transform: 'translateY(48px)' },
+          { opacity: 1, filter: 'blur(0)', transform: 'translateY(0)' },
+        ], {
+          id: 'section-reveal', duration: 900, delay: index * 50,
+          easing: 'cubic-bezier(.22, .8, .24, 1)', fill: 'backwards',
+        });
+      });
+    }
+  });
+  document.querySelectorAll('.word-reveal').forEach((title) => headings.observe(title));
+
+  // Measure the stationary list item so the card's translation cannot retrigger its own exit.
+  const cards = new IntersectionObserver((entries) => {
+    for (const { target, boundingClientRect, intersectionRect } of entries) {
+      const height = Math.min(boundingClientRect.height, innerHeight);
+      const visible = intersectionRect.height >= height / 2;
+      if (visible) target.classList.add('has-entered');
+      target.classList.toggle('in-view', visible);
+    }
+  }, { threshold: Array.from({ length: 51 }, (_, index) => index / 100) });
+  document.querySelectorAll('[data-slide]').forEach((item) => cards.observe(item));
+}
+
 function setupReveals(elements) {
   const stagger = document.body.classList.contains('page-home');
   const observer = new IntersectionObserver((entries) => {
@@ -196,7 +280,7 @@ function setupReveals(elements) {
       if (!entry.isIntersecting) continue;
       const element = entry.target;
       observer.unobserve(element);
-      if (reducedMotion.matches || element.matches(':focus-within')) continue;
+      if (!motionEnabled || element.matches(':focus-within')) continue;
       const heading = element.matches('h2');
       let delay = 0;
       if (stagger) {
@@ -228,19 +312,16 @@ function setupReveals(elements) {
     const element = target.closest('[data-reveal]');
     element?.getAnimations().find((animation) => animation.id === 'section-reveal')?.cancel();
   });
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) {
-      for (const animation of document.getAnimations()) {
-        if (animation.id === 'section-reveal') animation.cancel();
-      }
-    }
-  });
 }
 
 const wash = document.querySelector('.wash-track');
 const ticker = document.querySelector('.service-ticker');
 const stack = document.querySelector('.service-stack');
+const syncTicker = ticker ? setupTicker(ticker) : null;
+motionToggle?.addEventListener('click', () => setMotion(!motionEnabled));
+reducedMotion.addEventListener('change', () => setMotion(!reducedMotion.matches));
+applyMotion();
 if (wash) setupWash(wash);
-if (ticker) setupTicker(ticker);
 if (stack) setupStack(stack);
-setupReveals(document.querySelectorAll('[data-reveal], .page-home .section:not([data-reveal]) > h2, .page-home #booking'));
+if (document.body.classList.contains('page-home')) setupHomeReveals();
+setupReveals(document.querySelectorAll('[data-reveal], .page-home .section:not([data-reveal]) > h2:not(.word-reveal), .page-home #booking'));
