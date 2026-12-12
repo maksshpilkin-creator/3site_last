@@ -1,5 +1,5 @@
-import { servicePath, services } from '../data/services.mjs';
-import { bays, packages, products, questions, team, washStages } from '../data/studio.mjs';
+import { priceLabel, servicePath, services } from '../data/services.mjs';
+import { directions, heroServices, hours, mapsUrl, materials, projects, questions } from '../data/studio.mjs';
 import { developerCredit, escapeHtml, rollingLabel } from './layout.mjs';
 import { appointmentSection } from './booking.mjs';
 
@@ -18,11 +18,11 @@ function wordHeading(id, title) {
   return `<h2 id="${id}" class="word-reveal">${words}</h2>`;
 }
 
-function cardSection(id, title, cards, columns, imageGroup = '') {
+function cardSection(id, title, cards, columns, imageGroup = '', note = '') {
   const slide = id === 'crew' || id === 'products';
-  const items = cards.map(({ title, description }, index) => {
+  const items = cards.map(({ title, description, image }, index) => {
     const content = `
-    ${imageGroup ? `<img class="card-image" src="/images/${imageGroup}-${index + 1}.webp" alt="" loading="lazy">` : ''}
+    ${imageGroup ? `<img class="card-image" src="/images/${image || `${imageGroup}-${index + 1}`}.webp" alt="" loading="lazy">` : ''}
     <div class="card-copy">
       <h3>${escapeHtml(title)}</h3>
       <p>${escapeHtml(description)}</p>
@@ -33,6 +33,7 @@ function cardSection(id, title, cards, columns, imageGroup = '') {
   }).join('\n');
   return `<section class="shell section" aria-labelledby="${id}">
     ${slide ? wordHeading(id, title) : `<h2 id="${id}">${escapeHtml(title)}</h2>`}
+    ${note ? `<p class="section-note">${note}</p>` : ''}
     <ul class="grid ${columns}${imageGroup ? ` grid-${imageGroup}` : ''}">${items}</ul>
   </section>`;
 }
@@ -46,7 +47,7 @@ function serviceSection(id, title, items, layout = 'grid-two') {
     <a class="service-link" href="${escapeHtml(servicePath(service))}">
       ${serviceImage(service, id === 'available-services' && index < 2 ? 'eager' : 'lazy')}
       <div class="card-copy">
-        <p class="meta">${escapeHtml(service.duration)}</p>
+        <p class="meta">Ориентир · ${priceLabel(service)}</p>
         <h3>${escapeHtml(service.name)}</h3>
         <p>${escapeHtml(service.summary)}</p>
         <span class="service-arrow" aria-hidden="true">↗</span>
@@ -59,20 +60,27 @@ function serviceSection(id, title, items, layout = 'grid-two') {
   </section>`;
 }
 
-function packageSection() {
-  const cards = packages.map(({ name, price, summary, includes }) => `<li class="card package-card" data-reveal>
+function pricingSection(featured = false) {
+  const items = featured ? services.slice(0, 3) : services;
+  const cards = items.map(service => `<li class="card package-card" data-reveal>
     <div class="card-copy">
-      <h3>${escapeHtml(name)}</h3>
-      <p class="price">${escapeHtml(price)}</p>
-      <p>${escapeHtml(summary)}</p>
-      <ul class="package-features">${includes.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+      <h3>${escapeHtml(service.name)}</h3>
+      <p class="price">${priceLabel(service)}</p>
+      <p>${escapeHtml(service.summary)}</p>
     </div>
-    <a class="button button-outline" href="/contact">Book ${escapeHtml(name)}</a>
+    <a class="button button-outline" href="/contact?service=${service.slug}#booking">Рассчитать стоимость<span class="visually-hidden"> — ${escapeHtml(service.name)}</span></a>
   </li>`).join('\n');
-  return `<section class="shell section" aria-labelledby="packages">
-    <h2 id="packages">Detailing packages</h2>
-    <ul class="grid grid-three">${cards}</ul>
+  return `<section class="shell section" aria-labelledby="prices">
+    <h2 id="prices">${featured ? 'Варианты оклейки' : 'Прайс на услуги'}</h2>
+    <p class="section-note">Цены из <a href="${mapsUrl}prices/" rel="noreferrer">прайса студии на Яндекс Картах</a> даны для ориентира. Уточните стоимость для вашей машины перед записью.</p>
+    <ul class="grid ${featured ? 'grid-three' : 'grid-two'}">${cards}</ul>
+    ${featured ? '<a class="more-link" href="/pricing">Цены на все услуги</a>' : ''}
   </section>`;
+}
+
+function projectSection() {
+  return cardSection('crew', 'Работы студии', projects, 'grid-four', 'project',
+    'Изображения автомобилей созданы с помощью ИИ. Фотографии работ смотрите в <a href="https://t.me/ccsdetailing" rel="noreferrer">канале студии</a>.');
 }
 
 function callout(id, title, description, links) {
@@ -93,44 +101,44 @@ function faqSection() {
     </details>
   </li>`).join('\n');
   return `<section class="shell section" aria-labelledby="faq">
-    <h2 id="faq">Frequently asked questions</h2>
+    <h2 id="faq">Частые вопросы</h2>
     <ul class="grid grid-two faq-list">${items}</ul>
   </section>`;
 }
 
-function washPicture(stage, layered = false) {
+function heroPicture(stage, layered = false) {
   return `<picture class="wash-picture${layered ? ' wash-layer' : ''}">
-    <source media="(max-width: 809px)" srcset="/images/wash-${stage.image}-phone.webp">
-    <img src="/images/wash-${stage.image}.webp" alt="" fetchpriority="${layered ? 'low' : 'high'}">
+    <source media="(max-width: 809px) and (orientation: portrait)" srcset="/images/hero-${stage.image}-phone.webp">
+    <img src="/images/hero-${stage.image}.webp" alt="" fetchpriority="${layered ? 'low' : 'high'}">
   </picture>`;
 }
 
-function washHero() {
-  const stages = washStages.map(({ name, description, title }, index) =>
+function serviceHero() {
+  const stages = heroServices.map(({ name, description, title }, index) =>
     `<li data-title="${escapeHtml(title)}" data-description="${escapeHtml(description)}"${index === 0 ? ' aria-current="step"' : ''}><span>0${index + 1}</span> ${escapeHtml(name)}</li>`).join('\n');
   return `<section class="wash-track" aria-labelledby="wash-title">
     <div class="wash-hero">
       <div class="wash-scenes" aria-hidden="true">
-        ${washPicture(washStages[0])}
-        <template class="wash-frames">${washStages.slice(1).map(stage => washPicture(stage, true)).join('\n')}</template>
+        ${heroPicture(heroServices[0])}
+        <template class="wash-frames">${heroServices.slice(1).map(stage => heroPicture(stage, true)).join('\n')}</template>
         <span class="wash-edge"></span>
         <span class="wash-marker"></span>
       </div>
       <div class="shell wash-content">
         <div class="wash-tools">
           ${developerCredit()}
-          <button class="motion-toggle" type="button" hidden>Enable animations</button>
+          <button class="motion-toggle" type="button" hidden>Включить эффекты</button>
         </div>
         <div class="wash-copy">
-          <h1 id="wash-title">Detailing Car Studio</h1>
-          <p class="wash-headline">${escapeHtml(washStages[0].title)}</p>
-          <p class="wash-description">${escapeHtml(washStages[0].description)}</p>
+          <h1 id="wash-title">CCS-Detailing · Краснодар</h1>
+          <p class="wash-headline">${escapeHtml(heroServices[0].title)}</p>
+          <p class="wash-description">${escapeHtml(heroServices[0].description)}</p>
           <div class="actions">
-            <a class="button" href="/services">${rollingLabel('Explore services')} <span aria-hidden="true">↗</span></a>
-            <span class="wash-scroll-hint" hidden>Scroll to wash <span aria-hidden="true">↓</span></span>
+            <a class="button" href="#booking">${rollingLabel('Рассчитать стоимость')} <span aria-hidden="true">↗</span></a>
+            <span class="wash-scroll-hint" hidden>Листайте вниз <span aria-hidden="true">↓</span></span>
           </div>
         </div>
-        <ol class="wash-stages" aria-label="Wash stages">${stages}</ol>
+        <ol class="wash-stages" aria-label="Направления детейлинга">${stages}</ol>
       </div>
     </div>
   </section>`;
@@ -142,11 +150,11 @@ function serviceTicker() {
   return `<div class="service-ticker">
     <div class="ticker-window">
       <div class="ticker-track">
-        <ul class="service-strip" aria-label="Studio services">${links()}</ul>
+        <ul class="service-strip" aria-label="Услуги студии">${links()}</ul>
         <ul class="service-strip ticker-repeat" aria-hidden="true">${links(true)}</ul>
       </div>
     </div>
-    <button class="ticker-toggle button button-small button-outline" type="button" aria-label="Pause service ticker" hidden>Pause</button>
+    <button class="ticker-toggle button button-small button-outline" type="button" aria-label="Остановить строку услуг" hidden>Пауза</button>
   </div>`;
 }
 
@@ -161,17 +169,17 @@ function serviceStack() {
   const cards = services.map((service) => `<li class="card service-panel">
     ${serviceImage(service, 'lazy')}
     <div class="card-copy">
-      <p class="meta">${escapeHtml(service.duration)}</p>
+      <p class="meta">Ориентир · ${priceLabel(service)}</p>
       <h3>${escapeHtml(service.name)}</h3>
       <p>${escapeHtml(service.summary)}</p>
       <div class="actions">
-        <a class="button" href="/contact">${rollingLabel('Schedule this service')}<span class="visually-hidden"> for ${escapeHtml(service.name)}</span></a>
-        <a class="panel-details" href="${escapeHtml(servicePath(service))}">Service details<span class="visually-hidden"> for ${escapeHtml(service.name)}</span></a>
+        <a class="button" href="/contact?service=${service.slug}#booking">${rollingLabel('Рассчитать стоимость')}<span class="visually-hidden"> — ${escapeHtml(service.name)}</span></a>
+        <a class="panel-details" href="${escapeHtml(servicePath(service))}">Подробнее<span class="visually-hidden"> — ${escapeHtml(service.name)}</span></a>
       </div>
     </div>
   </li>`).join('\n');
   return studioScene('menu', `<section class="shell section" aria-labelledby="service-menu">
-    ${wordHeading('service-menu', 'Service menu')}
+    ${wordHeading('service-menu', 'Услуги студии')}
     <ul class="grid service-stack">${cards}</ul>
   </section>`);
 }
@@ -179,47 +187,47 @@ function serviceStack() {
 const home = {
   pathname: '/',
   type: 'home',
-  title: 'Detailing Car Studio',
-  description: 'Explore hand washing, interior detailing, paint correction and ceramic protection.',
+  title: 'CCS-Detailing — оклейка и детейлинг в Краснодаре',
+  description: 'Защита кузова полиуретановой плёнкой, тонировка, шумоизоляция и уход за автомобилем в Краснодаре на ул. 1 Мая, 210.',
   content: `
-    ${washHero()}
+    ${serviceHero()}
     <section class="shell section statement" aria-labelledby="studio" data-reveal>
-      <h2 id="studio">Care for every surface</h2>
+      <h2 id="studio">Детейлинг в Краснодаре</h2>
       <div>
-        <p>Start with the condition of the car and choose the work it needs, from a maintenance wash to a full paint correction.</p>
-        <a href="/about">About the studio</a>
+        <p>В CCS-Detailing можно защитить краску нового автомобиля, вернуть блеск кузову после нескольких сезонов или сделать салон тише.</p>
+        <a href="/about">О студии</a>
       </div>
     </section>
     ${serviceTicker()}
-    ${studioScene('bays', cardSection('studio-bays', 'Studio bays', bays, 'grid-three'))}
-    ${packageSection()}
+    ${studioScene('bays', cardSection('studio-bays', 'С чего начать', directions, 'grid-three'))}
+    ${pricingSection(true)}
     ${serviceStack()}
-    ${cardSection('crew', 'Meet the crew', team, 'grid-four', 'crew')}
-    ${cardSection('products', 'Products we use', products, 'grid-four', 'product')}
+    ${projectSection()}
+    ${cardSection('products', 'С чем работаем', materials, 'grid-four', 'product')}
     ${appointmentSection()}`,
 };
 
 const serviceIndex = {
   pathname: '/services',
-  title: 'Services',
-  description: 'Browse eight individual car detailing services, from a hand wash to engine bay cleaning.',
+  title: 'Услуги',
+  description: 'Оклейка полиуретаном, тонировка стёкол, шумоизоляция, полировка, керамика и покраска дисков.',
   content: `
-    ${introduction('Detailing services', 'Find the right treatment for the exterior, cabin, wheels or engine bay.')}
+    ${introduction('Услуги студии', 'Выберите задачу, чтобы узнать ориентировочную цену и подготовиться к разговору с мастером.')}
     <div class="catalog-surface">
-      ${serviceSection('available-services', 'Available services', services)}
+      ${serviceSection('available-services', 'Все услуги', services)}
     </div>
-    ${callout('help-choosing', 'Help choosing', 'Compare the packages to see which treatments fit the work you have in mind.',
-      '<a class="button button-outline" href="/pricing">See pricing</a><a class="button" href="/contact">Appointments</a>')}`,
+    ${callout('help-choosing', 'Сравнить цены', 'Посмотрите стоимость работ и ответы на вопросы о визите в студию.',
+      '<a class="button button-outline" href="/pricing">Смотреть цены</a><a class="button" href="/contact">Контакты</a>')}`,
 };
 
 const pricing = {
   pathname: '/pricing',
-  title: 'Pricing',
-  description: 'Compare the Rinse, Restore and Showroom demo packages.',
+  title: 'Цены на детейлинг',
+  description: 'Ориентировочная стоимость восьми услуг CCS-Detailing и ответы на частые вопросы.',
   content: `
-    ${introduction('Pricing', 'Compare three demo packages for routine care, deeper cleaning and finish work.')}
+    ${introduction('Цены на детейлинг', 'Для точного расчёта сообщите модель автомобиля, желаемый результат и детали, которые нужно обработать.')}
     <div class="catalog-surface">
-      ${packageSection()}
+      ${pricingSection()}
       ${faqSection()}
     </div>`,
 };
@@ -227,88 +235,88 @@ const pricing = {
 const about = {
   pathname: '/about',
   type: 'about',
-  title: 'About',
-  description: 'Learn how the studio approaches exterior protection, correction and interior care.',
+  title: 'О студии',
+  description: 'Студия CCS-Detailing в Краснодаре. Направления работы, примеры проектов и адрес.',
   content: `
-    ${introduction('About the studio', 'Dedicated bays for washing, interior care, paint correction and protection.')}
+    ${introduction('О студии CCS-Detailing', 'Работаем в Краснодаре на улице 1 Мая, 210. В одном месте можно оклеить кузов, затонировать стёкла и сделать шумоизоляцию.')}
     <div class="shell studio-photo" data-reveal>
-      <img src="/images/studio.webp" alt="A blue coupe under the inspection lights of a detailing bay" fetchpriority="high">
+      <img src="/images/studio.webp" alt="Иллюстрация синего купе под светом ламп в боксе" fetchpriority="high">
     </div>
     <section class="shell section statement" aria-labelledby="approach" data-reveal>
-      <h2 id="approach">Our approach</h2>
-      <p>Inspect the finish first, agree on the scope and match each treatment to the surface.</p>
+      <h2 id="approach">Одна машина, несколько задач</h2>
+      <p>Владелец BMW X3 выбрал матовую плёнку для кузова. Заодно мы защитили глянцевые детали в салоне и затонировали задние стёкла.</p>
     </section>
     <dl class="shell studio-stats" data-reveal>
-      <div><dt>Studio bays</dt><dd>${bays.length}</dd></div>
-      <div><dt>Services</dt><dd>${services.length}</dd></div>
-      <div><dt>Specialists</dt><dd>${team.length}</dd></div>
-      <div><dt>Packages</dt><dd>${packages.length}</dd></div>
+      <div><dt>Услуг в каталоге</dt><dd>${services.length}</dd></div>
+      <div><dt><a href="${mapsUrl}" rel="noreferrer">Рейтинг на Яндекс Картах</a> по 45 оценкам</dt><dd>5,0</dd></div>
+      <div><dt><a href="${mapsUrl}reviews/" rel="noreferrer">Отзывы клиентов</a> на 13.12.2026</dt><dd>41</dd></div>
+      <div><dt>Награда Яндекса «Хорошее место»</dt><dd>2026</dd></div>
     </dl>
-    ${cardSection('principles', 'Studio principles', [
-      { title: 'Inspect first', description: 'Check the condition of each surface before treatment.' },
-      { title: 'Work in order', description: 'Clean and prepare surfaces before polishing or adding protection.' },
-      { title: 'Explain the work', description: 'Share the scope of the treatment and the care it needs afterwards.' },
-    ], 'grid-three')}
-    ${callout('about-crew', 'The people behind the work', 'Meet the specialists who handle washing, interiors, correction and protection.',
-      '<a class="button button-outline" href="/team">Meet the crew</a><a class="button" href="/contact">Appointments</a>')}`,
+    ${cardSection('principles', 'Что можно сделать', directions, 'grid-three')}
+    ${callout('about-crew', 'Как нас найти', 'Краснодар, ул. 1 Мая, 210. Спуститесь на нулевой этаж подземного паркинга. Перед поездкой согласуйте время визита.',
+      '<a class="button button-outline" href="/projects">Наши работы</a><a class="button" href="/contact">Контакты</a>')}`,
 };
 
-const crew = {
-  pathname: '/team',
-  title: 'Team',
-  description: 'Meet the demo studio crew and see the work each person focuses on.',
+const portfolio = {
+  pathname: '/projects',
+  type: 'projects',
+  title: 'Работы студии',
+  description: 'Проекты CCS-Detailing на BMW X3, Toyota Camry, GAC GS8 и Rolls-Royce Cullinan.',
   content: `
-    ${introduction('Meet the team', 'The studio crew covers exterior cleaning, interiors, correction and protection.')}
+    ${introduction('Наши проекты', 'От защиты передней части автомобиля до шумоизоляции салона. Посмотрите, какие задачи мы решали для разных машин.')}
     <div class="catalog-surface">
-      ${cardSection('studio-crew', 'Studio crew', team, 'grid-four', 'crew')}
-      ${cardSection('careers', 'Working at the studio', [
-        { title: 'Learn across bays', description: 'Follow a treatment from initial wash to the final finish.' },
-        { title: 'Work with a specialist', description: 'Get guidance on tools, materials and surface preparation.' },
-        { title: 'Inspect every finish', description: 'Use inspection lights to check the work before handover.' },
+      ${projectSection()}
+      ${cardSection('planning', 'Что указать для расчёта', [
+        { title: 'Автомобиль', description: 'Марку, модель и год выпуска. Если на кузове уже есть плёнка, упомяните об этом.' },
+        { title: 'Задача', description: 'Какие детали нужно защитить, что хотите изменить во внешнем виде или в салоне.' },
+        { title: 'Пожелания', description: 'Пример желаемого цвета, вид покрытия или удобные даты для визита.' },
       ], 'grid-three')}
-    </div>`,
+    </div>
+    ${callout('next-project', 'Ваш автомобиль', 'Выберите услуги для своей машины.', '<a class="button" href="/contact#booking">Рассчитать стоимость</a>')}`,
 };
 
 const contact = {
   pathname: '/contact',
   type: 'contact',
-  title: 'Appointments',
-  description: 'Try the three-step appointment demo for Detailing Car Studio.',
+  title: 'Контакты и расчёт',
+  description: 'CCS-Detailing, Краснодар, ул. 1 Мая, 210, подземный паркинг, этаж 0. Телефон и контакты студии.',
   content: `
-    ${introduction('Appointments', 'Choose your detailing services, date and time in the booking demo.')}
+    ${introduction('Контакты', `Краснодар, ул. 1 Мая, 210. Подземный паркинг, этаж 0. ${hours}. Принимаем по предварительной записи.`,
+      '<div class="actions"><a class="button" href="tel:+79180904289">+7 (918) 090-42-89</a><a class="button button-outline" href="https://t.me/CCS_Detailing" rel="noreferrer">Написать в Telegram</a></div>')}
     ${appointmentSection()}`,
 };
 
 function servicePage(service) {
   const related = services.filter((item) => item !== service).slice(0, 3);
-  const steps = service.includes.map((step) => `<li class="card" data-reveal><p>${escapeHtml(step)}</p></li>`).join('\n');
+  const steps = service.details.map((step) => `<li class="card" data-reveal><p>${escapeHtml(step)}</p></li>`).join('\n');
 
   return {
     pathname: servicePath(service),
+    type: 'service',
     title: service.name,
     description: service.summary,
     content: `
       ${introduction(service.name, service.summary, `
-        <p class="meta service-time">Estimated time: ${escapeHtml(service.duration)}</p>
+        <p class="meta service-time">Ориентировочно ${priceLabel(service)}</p>
         <div class="actions">
-          <a class="button" href="/contact">Book this service</a>
-          <a class="button button-outline" href="/pricing">See pricing</a>
+          <a class="button" href="/contact?service=${service.slug}#booking">Рассчитать стоимость</a>
+          <a class="button button-outline" href="/pricing">Все цены</a>
         </div>`)}
-      <div class="shell detail-photo" data-reveal>${serviceImage(service, 'eager', service.imageDescription)}</div>
+      <div class="shell detail-photo">${serviceImage(service, 'eager', service.imageDescription)}</div>
       <section class="shell section" aria-labelledby="service-details">
-        <h2 id="service-details">What is included</h2>
+        <h2 id="service-details">Что обсудить с мастером</h2>
         <ol class="grid grid-three service-steps">${steps}</ol>
-        <div><a href="/services">All services</a></div>
+        <div class="actions"><a class="button" href="/contact?service=${service.slug}#booking">Перейти к расчёту</a><a href="/services">Все услуги</a></div>
       </section>
-      ${serviceSection('more-services', 'More services', related, 'grid-three')}`,
+      ${serviceSection('more-services', 'Другие услуги', related, 'grid-three')}`,
   };
 }
 
-export const pages = [home, serviceIndex, pricing, about, crew, contact, ...services.map(servicePage)];
+export const pages = [home, serviceIndex, pricing, about, portfolio, contact, ...services.map(servicePage)];
 
 export const notFound = {
-  title: 'Page not found',
-  description: 'The requested page could not be found.',
-  content: introduction('Page not found', 'Check the address or choose a page from the menu.',
-    '<div class="actions"><a class="button" href="/">Back to home</a></div>'),
+  title: 'Страница не найдена',
+  description: 'Проверьте адрес страницы или вернитесь на главную.',
+  content: introduction('Страница не найдена', 'Проверьте адрес страницы или выберите раздел в меню.',
+    '<div class="actions"><a class="button" href="/">На главную</a></div>'),
 };

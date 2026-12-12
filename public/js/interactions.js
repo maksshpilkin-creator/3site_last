@@ -19,61 +19,40 @@ function enableMobileMenu(menu) {
 
 function enableBooking(form) {
   const steps = [...form.querySelectorAll('[data-booking-step]')];
-  const submitLabels = ['Choose a time', 'Enter contact details', 'Complete demo'];
+  const submitLabels = ['Указать автомобиль', 'Перейти к контактам', 'Завершить демо'];
   const back = form.querySelector('[data-booking-back]');
   const submit = form.querySelector('[type=submit]');
   const result = document.querySelector('[data-booking-result]');
   const status = form.querySelector('[data-booking-status]');
-  const phoneOptional = form.querySelector('[data-phone-optional]');
   const fields = form.elements;
-  const { date, email, phone } = fields;
   const services = [...fields.service];
-  const packages = [...fields.package];
+  const selected = new URLSearchParams(location.search).get('service');
+  const initial = services.find(control => control.value === selected);
+  if (initial) initial.checked = true;
   let stepIndex = 0;
 
-  function updateDateMinimum() {
-    const now = new Date();
-    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-    date.min = localDate.toISOString().slice(0, 10);
-  }
-
-  function updatePhoneRequirement() {
-    phone.required = ['sms', 'call'].includes(fields.confirm.value);
-    phoneOptional.hidden = phone.required;
-  }
-
-  function dateError() {
-    if (!date.value) return 'Choose a date.';
-    if (date.validity.rangeUnderflow) return 'Choose today or a later date.';
-    if (new Date(date.valueAsNumber).getUTCDay() === 1) return 'Choose a date from Tuesday through Sunday.';
-    return '';
-  }
-
   function phoneError() {
-    const value = phone.value.trim();
-    if (!value) return phone.required ? 'Enter a sample phone number for this confirmation method.' : '';
+    const value = fields.phone.value.trim();
     const digits = value.replace(/\D/g, '');
     return /^\+?[\d ().-]+$/.test(value) && digits.length >= 7 && digits.length <= 15
-      ? '' : 'Enter a sample phone number with 7 to 15 digits.';
+      ? '' : 'Введите пример номера телефона от 7 до 15 цифр.';
   }
 
   const checks = [
     [{
-      controls: [...services, ...packages], errorId: 'booking-choice-error',
-      message: () => services.some(control => control.checked) || fields.package.value !== 'none'
-        ? '' : 'Choose at least one service or a package.',
+      controls: services, errorId: 'booking-choice-error',
+      message: () => services.some(control => control.checked) ? '' : 'Выберите хотя бы одну услугу.',
     }],
     [
-      { controls: [date], errorId: 'booking-date-error', message: dateError },
-      { controls: [...fields.window], errorId: 'booking-window-error',
-        message: () => fields.window.value ? '' : 'Choose a time window.' },
+      { controls: [fields.car], errorId: 'booking-car-error',
+        message: () => fields.car.value.trim() ? '' : 'Укажите марку и модель автомобиля.' },
+      { controls: [fields.zones], errorId: 'booking-zones-error',
+        message: () => fields.zones.value.trim() ? '' : 'Опишите задачу или укажите детали автомобиля.' },
     ],
     [
-      { controls: [fields.name], errorId: 'booking-name-error',
-        message: () => fields.name.value.trim() ? '' : 'Enter a sample name.' },
-      { controls: [email], errorId: 'booking-email-error',
-        message: () => email.validity.valid ? '' : 'Enter an email address such as alex@example.com.' },
-      { controls: [phone], errorId: 'booking-phone-error', message: phoneError },
+      { controls: [fields.customer], errorId: 'booking-name-error',
+        message: () => fields.customer.value.trim() ? '' : 'Введите вымышленное имя.' },
+      { controls: [fields.phone], errorId: 'booking-phone-error', message: phoneError },
     ],
   ];
 
@@ -97,19 +76,24 @@ function enableBooking(form) {
     stepIndex = index;
     steps.forEach((step, position) => { step.hidden = position !== index; });
     back.hidden = index === 0;
+    if (index === 2) {
+      const prices = services.filter(control => control.checked).map(control => {
+        const item = document.createElement('li');
+        item.textContent = control.labels[0].textContent.trim();
+        return item;
+      });
+      form.querySelector('[data-prices]').replaceChildren(...prices);
+    }
     submit.textContent = submitLabels[index];
     focus.focus();
   }
 
   form.addEventListener('input', () => {
-    updatePhoneRequirement();
     status.textContent = '';
     validate(stepIndex, false);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    updateDateMinimum();
-    updatePhoneRequirement();
     const last = stepIndex === steps.length - 1;
 
     for (let index = last ? 0 : stepIndex; index <= stepIndex; index += 1) {
@@ -131,15 +115,11 @@ function enableBooking(form) {
   });
   back.addEventListener('click', () => showStep(stepIndex - 1));
   result.querySelector('[data-booking-reset]').addEventListener('click', () => {
-    updateDateMinimum();
-    updatePhoneRequirement();
     result.hidden = true;
     form.hidden = false;
     showStep(0);
   });
 
-  updateDateMinimum();
-  updatePhoneRequirement();
   document.querySelector('[data-booking-fallback]').hidden = true;
   form.hidden = false;
 }

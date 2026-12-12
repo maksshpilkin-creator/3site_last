@@ -15,7 +15,7 @@ try {
 function applyMotion() {
   document.documentElement.classList.toggle('full-motion', motionEnabled);
   if (motionToggle) {
-    motionToggle.textContent = motionEnabled ? 'Reduce motion' : 'Enable animations';
+    motionToggle.textContent = motionEnabled ? 'Меньше движения' : 'Включить эффекты';
     motionToggle.hidden = false;
   }
   syncTicker?.();
@@ -183,8 +183,8 @@ function setupTicker(ticker) {
   function syncTicker() {
     toggle.hidden = !motionEnabled;
     ticker.classList.toggle('is-playing', !paused && motionEnabled);
-    toggle.textContent = paused ? 'Play' : 'Pause';
-    toggle.setAttribute('aria-label', paused ? 'Play service ticker' : 'Pause service ticker');
+    toggle.textContent = paused ? 'Пуск' : 'Пауза';
+    toggle.setAttribute('aria-label', paused ? 'Запустить строку услуг' : 'Остановить строку услуг');
   }
 
   toggle.addEventListener('click', () => {
@@ -359,7 +359,7 @@ reducedMotion.addEventListener('change', () => setMotion(!reducedMotion.matches)
 applyMotion();
 if (wash) setupWash(wash);
 if (stack) setupStack(stack);
-if (document.body.classList.contains('page-home')) setupHomeReveals();
+if (document.querySelector('.word-reveal')) setupHomeReveals();
 setupReveals(document.querySelectorAll('[data-reveal], .page-home .section:not([data-reveal]) > h2:not(.word-reveal), .page-home #booking'));
 
 document.querySelector('.studio-intro:not([hidden])')?.classList.add('is-lit');

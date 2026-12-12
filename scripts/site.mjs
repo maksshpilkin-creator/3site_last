@@ -97,7 +97,7 @@ function start({ entries, missing }) {
   });
 
   server.listen(port, '127.0.0.1', () => {
-    console.log(`Detailing Car Studio is running at http://127.0.0.1:${server.address().port}/`);
+    console.log(`CCS-Detailing запущен на http://127.0.0.1:${server.address().port}/`);
   });
 }
 

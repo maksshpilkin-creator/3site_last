@@ -1,6 +1,7 @@
-import { navigation } from '../data/studio.mjs';
+import { hours, mapsUrl, navigation } from '../data/studio.mjs';
 
-const brand = 'Detailing Car Studio';
+const brand = 'CCS-Detailing';
+const logo = `<a class="brand" href="/" aria-label="${brand} — главная"><img src="/images/ccs-logo.png" width="278" height="277" alt="${brand} · CustomCar Service"></a>`;
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 export function escapeHtml(value) {
@@ -30,9 +31,9 @@ export function developerCredit() {
       <path opacity=".5" d="M0 18 7 2h2L2 18z"/>
       <path d="M4 18 11 2h4l2 9L26 2h5l-7 16h-5l3.7-8.5-7.5 7.3h-1.6l-1.5-7.3L8.4 18z"/>
     </svg>
-    <span><span class="credit-label">Built by</span>@devbymax</span>
+    <span><span class="credit-label">Сайт</span>@devbymax</span>
     ${creditArrow}
-    <span class="visually-hidden"> on Telegram (opens in a new tab)</span>
+    <span class="visually-hidden"> в Telegram (откроется в новой вкладке)</span>
   </a>`;
 }
 
@@ -43,7 +44,7 @@ function developerBadge() {
       <path d="m6 5-5 5 5 5M15 2 9 18m9-13 5 5-5 5"/>
     </svg>
     <span class="badge-prefix" aria-hidden="true">
-      <span lang="en">by</span>
+      <span>от</span>
       <span class="badge-expanded">Разработка сайта ·</span>
     </span>
     @devbymax ${creditArrow}
@@ -88,39 +89,39 @@ function studioIntro() {
 }
 
 export function layout({ pathname, type = 'standard', title, description, content }) {
-  const documentTitle = pathname === '/' ? brand : `${title} | ${brand}`;
+  const documentTitle = pathname === '/' ? title : `${title} | ${brand}`;
   const contactCurrent = pathname === '/contact' ? ' aria-current="page"' : '';
   const hasBooking = type === 'home' || type === 'contact';
   const links = navigationLinks(pathname);
 
   return `<!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   ${hasBooking ? `<meta http-equiv="Content-Security-Policy" content="form-action 'none'">` : ''}
   <meta name="description" content="${escapeHtml(description)}">
   <title>${escapeHtml(documentTitle)}</title>
-  <link rel="icon" href="/images/studio-icon.png" type="image/png" sizes="48x48">
-  ${type === 'home' ? '<link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>' : ''}
+  <link rel="icon" href="/images/ccs-logo.png" type="image/png">
+  ${type === 'home' ? '<link rel="preload" href="/fonts/oswald-cyrillic.woff2" as="font" type="font/woff2" crossorigin>' : ''}
   <link rel="stylesheet" href="/css/site.css">
   <script type="module" src="/js/effects.js"></script>
   <script type="module" src="/js/interactions.js"></script>
 </head>
 <body class="page-${type}">
   ${type === 'home' ? studioIntro() : ''}
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">Перейти к содержанию</a>
   <header class="site-header">
     <div class="shell header-layout">
-      <a class="brand" href="/">${brand}</a>
-      <nav class="desktop-nav" aria-label="Main navigation">
+      ${logo}
+      <nav class="desktop-nav" aria-label="Основное меню">
         <ul class="nav-links">${links}</ul>
       </nav>
       <div class="header-actions">
-        <a class="button button-small" href="/contact"${contactCurrent}>${rollingLabel('Appointments')}</a>
+        <a class="button button-small" href="/contact"${contactCurrent}>${rollingLabel('Контакты')}</a>
         <details class="mobile-menu">
-          <summary>Menu</summary>
-          <nav aria-label="Main navigation">
+          <summary>Меню</summary>
+          <nav aria-label="Основное меню">
             <ul class="nav-links">${links}</ul>
           </nav>
         </details>
@@ -131,17 +132,20 @@ export function layout({ pathname, type = 'standard', title, description, conten
   <footer class="site-footer">
     <div class="shell footer-layout">
       <div>
-        <a class="brand" href="/">${brand}</a>
-        <p>Paint, cabin and exterior care.</p>
+        ${logo}
+        <p><a href="${mapsUrl}" rel="noreferrer">Краснодар, ул. 1 Мая, 210 · этаж 0</a></p>
+        <p>${hours}</p>
+        <p><a href="tel:+79180904289">+7 (918) 090-42-89</a></p>
+        <p class="demo-caption">Демоверсия · Иллюстрации автомобилей созданы с помощью ИИ.</p>
         <a class="developer-credit" lang="ru" ${telegramLink}>
           <span>Разработка сайта — <strong>@devbymax</strong></span> ${creditArrow}
           <span class="visually-hidden"> в Telegram (откроется в новой вкладке)</span>
         </a>
       </div>
-      <nav aria-label="Footer navigation">
+      <nav aria-label="Меню в подвале">
         <ul class="nav-links">${links}</ul>
       </nav>
-      <a class="button button-small" href="/contact"${contactCurrent}>${rollingLabel('Appointments')}</a>
+      <a class="button button-small" href="/contact"${contactCurrent}>${rollingLabel('Контакты')}</a>
     </div>
   </footer>
   ${developerBadge()}
