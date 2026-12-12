@@ -19,6 +19,40 @@ export function rollingLabel(label) {
   return `<span class="rolling-label"><span>${text}</span><span aria-hidden="true">${text}</span></span>`;
 }
 
+function studioIntro() {
+  const lights = `<path class="running-light" pathLength="1" d="M152 124L89 118Q79 117 71 104L108 110"/>
+        <path class="projector" d="M121 113L139 117"/>`;
+  return `<div class="studio-intro" hidden aria-hidden="true">
+    <svg viewBox="0 0 480 180" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="bodywork" x1="0" y1="0" x2="0" y2="1">
+          <stop stop-color="#c4e0ff"/>
+          <stop offset=".46" stop-color="#5287bf"/>
+          <stop offset="1" stop-color="#5287bf" stop-opacity="0"/>
+        </linearGradient>
+        <g id="coupe-half">
+          <path stroke="url(#bodywork)" stroke-width="1.7" d="M240 23Q181 23 157 28C143 31 123 50 103 72L73 80Q49 87 49 136"/>
+          <path stroke="#94c8ff" opacity=".42" d="M240 65Q175 64 108 73M93 74L83 65Q60 61 60 69L64 74L84 77M110 82L170 101Q178 104 182 114"/>
+          <path stroke="#94c8ff" opacity=".32" d="M62 97Q101 101 144 114L155 127L87 122Q72 120 62 97M240 111H204Q192 111 186 121L169 146"/>
+        </g>
+      </defs>
+      <use href="#coupe-half"/>
+      <use href="#coupe-half" transform="translate(480 0) scale(-1 1)"/>
+      <g>${lights}</g>
+      <g transform="translate(480 0) scale(-1 1)">${lights}</g>
+    </svg>
+  </div>
+  <script>
+    // Cover the first paint, but always uncover it even if the modules fail.
+    if (!location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+      const intro = document.currentScript.previousElementSibling;
+      intro.hidden = false;
+      setTimeout(() => intro.classList.add('is-ready'), 760);
+      setTimeout(() => intro.remove(), 1000);
+    }
+  </script>`;
+}
+
 export function layout({ pathname, type = 'standard', title, description, content }) {
   const documentTitle = pathname === '/' ? brand : `${title} | ${brand}`;
   const contactCurrent = pathname === '/contact' ? ' aria-current="page"' : '';
@@ -34,11 +68,13 @@ export function layout({ pathname, type = 'standard', title, description, conten
   <meta name="description" content="${escapeHtml(description)}">
   <title>${escapeHtml(documentTitle)}</title>
   <link rel="icon" href="/images/studio-icon.png" type="image/png" sizes="48x48">
+  ${type === 'home' ? '<link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>' : ''}
   <link rel="stylesheet" href="/css/site.css">
   <script type="module" src="/js/effects.js"></script>
   <script type="module" src="/js/interactions.js"></script>
 </head>
 <body class="page-${type}">
+  ${type === 'home' ? studioIntro() : ''}
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="shell header-layout">

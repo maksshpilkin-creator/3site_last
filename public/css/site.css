@@ -243,6 +243,39 @@ p { color: var(--muted); }
 .catalog-surface .section:first-child { border-top: 0; }
 .catalog-surface + .callout { margin-top: var(--section-space); }
 
+.studio-intro:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+  pointer-events: none;
+  transition: opacity 220ms ease-in;
+}
+
+.studio-intro.is-ready { opacity: 0; }
+.page-home:focus-within .studio-intro { display: none; }
+.studio-intro svg { width: min(94vw, 36rem, 130vh); }
+.studio-intro:not(.is-lit) svg { opacity: .35; }
+.studio-intro:not(.is-lit) svg > g { visibility: hidden; }
+.running-light, .projector {
+  stroke: var(--ink);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 3px #79c2ff) drop-shadow(0 0 10px #348dff);
+}
+.projector { stroke-width: 4; }
+
+.full-motion .studio-intro svg { transition: opacity 240ms ease-out; }
+.full-motion .running-light {
+  stroke-dasharray: 1;
+  animation: light-trace 290ms 40ms cubic-bezier(.4, 0, .2, 1) both;
+}
+.full-motion .projector { animation: studio-on 110ms 230ms ease-out both; }
+
+@keyframes studio-on { from { opacity: 0; } }
+@keyframes light-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
 .wash-hero {
   position: relative;
   isolation: isolate;
@@ -338,6 +371,7 @@ p { color: var(--muted); }
   border-inline: .15rem solid var(--accent);
 }
 .full-motion .wash-copy { animation: wash-intro .65s cubic-bezier(.22, .61, .36, 1); }
+.full-motion .studio-intro:not([hidden], .is-ready) ~ main .wash-copy { animation-play-state: paused; }
 @keyframes wash-intro {
   from { opacity: .3; transform: translateY(1.5rem); }
   to { opacity: 1; transform: translateY(0); }

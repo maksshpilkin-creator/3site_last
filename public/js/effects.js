@@ -325,3 +325,14 @@ if (wash) setupWash(wash);
 if (stack) setupStack(stack);
 if (document.body.classList.contains('page-home')) setupHomeReveals();
 setupReveals(document.querySelectorAll('[data-reveal], .page-home .section:not([data-reveal]) > h2:not(.word-reveal), .page-home #booking'));
+
+const intro = document.querySelector('.studio-intro:not([hidden])');
+if (intro) {
+  intro.classList.add('is-lit');
+  // Only the visible frame matters. The subsequent washes can load as we scroll.
+  Promise.allSettled([
+    document.fonts.ready,
+    wash.querySelector('.wash-picture img').decode(),
+    new Promise(resolve => setTimeout(resolve, 360)),
+  ]).then(() => intro.classList.add('is-ready'));
+}
